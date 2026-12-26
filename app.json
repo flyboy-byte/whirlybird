@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Whirlybird",
+    "slug": "whirlybird",
+    "platforms": ["web"],
+    "web": { "bundler": "metro", "output": "single" },
+    "experiments": { "baseUrl": "/whirlybird" }
+  }
+}

@@ -2,3 +2,7 @@
 /img/slice
 /js/lib/require.js
 .DS_Store
+
+node_modules/
+dist/
+.expo/
