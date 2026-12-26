@@ -6,3 +6,8 @@
 node_modules/
 dist/
 .expo/
+android/.gradle/
+android/build/
+android/app/build/
+*.jks
+*.keystore
