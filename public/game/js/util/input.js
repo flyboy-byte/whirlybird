@@ -96,10 +96,48 @@ define(function () {
     })();
 
     // Phone tilt: gamma is the left/right lean in degrees. Upright is ignored
-    // inside the dead zone, and full speed is reached at TILT_FULL.
+    // inside the dead zone. Sensitivity sets how far you lean for full speed:
+    // 1 needs 40 degrees, 10 needs 8. The default 6 is about 20.
     const TILT_DEAD = 2;
-    const TILT_FULL = 20;
+    const SAVED = "tiltSensitivity";
+    let sensitivity = Number(localStorage.getItem(SAVED)) || 6;
     let tilt = 0;
+    let lastGamma = 0;
+
+    function fullLean() {
+        return 40 - (sensitivity - 1) * 32 / 9;
+    }
+
+    function applyTilt() {
+        const lean = Math.abs(lastGamma) - TILT_DEAD;
+        tilt = lean > 0 ?
+            Math.sign(lastGamma) * Math.min(lean / (fullLean() - TILT_DEAD), 1) : 0;
+    }
+
+    // Shown once the phone sends motion data.
+    function addSlider() {
+        const label = document.createElement("label");
+        label.id = "sensitivity";
+        label.textContent = "Tilt";
+        const range = document.createElement("input");
+        range.type = "range";
+        range.min = 1;
+        range.max = 10;
+        range.value = sensitivity;
+        range.addEventListener("input", function () {
+            sensitivity = Number(range.value);
+            localStorage.setItem(SAVED, range.value);
+            applyTilt();
+        });
+        // Dragging the slider must not also steer.
+        ["touchstart", "touchmove", "touchend"].forEach(function (name) {
+            label.addEventListener(name, function (e) {
+                e.stopPropagation();
+            });
+        });
+        label.appendChild(range);
+        document.body.appendChild(label);
+    }
 
     // Browsers differ: some send motion data freely, some want permission
     // asked from a tap, and some block it until a site setting is changed. A
@@ -111,14 +149,16 @@ define(function () {
         if (e.gamma === null) {
             return;
         }
-        working = true;
+        if (!working) {
+            working = true;
+            addSlider();
+        }
         if (button) {
             button.remove();
             button = null;
         }
-        const lean = Math.abs(e.gamma) - TILT_DEAD;
-        tilt = lean > 0 ?
-            Math.sign(e.gamma) * Math.min(lean / (TILT_FULL - TILT_DEAD), 1) : 0;
+        lastGamma = e.gamma;
+        applyTilt();
     }
 
     function listenForTilt() {

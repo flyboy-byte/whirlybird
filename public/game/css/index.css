@@ -35,3 +35,23 @@ body {
     color: #fff;
     font-size: 16px;
 }
+
+#sensitivity {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #4e4e4e;
+    font-size: 14px;
+    touch-action: none;
+}
+
+#sensitivity input {
+    width: 45vw;
+    max-width: 220px;
+    accent-color: #4e4e4e;
+}
