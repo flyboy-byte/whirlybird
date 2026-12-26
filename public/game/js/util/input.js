@@ -95,6 +95,39 @@ define(function () {
         };
     })();
 
+    // Phone tilt: gamma is the left/right lean in degrees. Upright is ignored
+    // inside the dead zone, and full speed is reached at TILT_FULL.
+    const TILT_DEAD = 2;
+    const TILT_FULL = 20;
+    let tilt = 0;
+
+    function onTilt(e) {
+        if (e.gamma === null) {
+            return;
+        }
+        const lean = Math.abs(e.gamma) - TILT_DEAD;
+        tilt = lean > 0 ?
+            Math.sign(e.gamma) * Math.min(lean / (TILT_FULL - TILT_DEAD), 1) : 0;
+    }
+
+    function listenForTilt() {
+        window.addEventListener("deviceorientation", onTilt);
+    }
+
+    // iOS only hands out motion data after a tap and a permission prompt.
+    const Orientation = window.DeviceOrientationEvent;
+    if (Orientation && typeof Orientation.requestPermission === "function") {
+        document.addEventListener("touchend", function () {
+            Orientation.requestPermission().then(function (state) {
+                if (state === "granted") {
+                    listenForTilt();
+                }
+            }).catch(console.error);
+        }, {once: true});
+    } else {
+        listenForTilt();
+    }
+
     document.addEventListener("keydown", keyEvents.down);
     document.addEventListener("keyup", keyEvents.up);
     document.addEventListener("touchstart", touchEvents.start);
@@ -119,7 +152,8 @@ define(function () {
         // a positive value indicates right input, while a zero value indicates
         // no input at all.
         horizontalAxis: function () {
-            return axis.horizontal;
+            // Keys and swipes win over tilt.
+            return axis.horizontal || tilt;
         },
 
         // Axis value between -1 and 1, a negative value indicates up input,
