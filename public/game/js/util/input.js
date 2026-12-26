@@ -101,9 +101,20 @@ define(function () {
     const TILT_FULL = 20;
     let tilt = 0;
 
+    // Browsers differ: some send motion data freely, some want permission
+    // asked from a tap, and some block it until a site setting is changed. A
+    // button stays on screen until real data arrives.
+    let button = null;
+    let working = false;
+
     function onTilt(e) {
         if (e.gamma === null) {
             return;
+        }
+        working = true;
+        if (button) {
+            button.remove();
+            button = null;
         }
         const lean = Math.abs(e.gamma) - TILT_DEAD;
         tilt = lean > 0 ?
@@ -114,19 +125,39 @@ define(function () {
         window.addEventListener("deviceorientation", onTilt);
     }
 
-    // iOS only hands out motion data after a tap and a permission prompt.
-    const Orientation = window.DeviceOrientationEvent;
-    if (Orientation && typeof Orientation.requestPermission === "function") {
-        document.addEventListener("touchend", function () {
-            Orientation.requestPermission().then(function (state) {
-                if (state === "granted") {
-                    listenForTilt();
+    function askForTilt() {
+        const Orientation = window.DeviceOrientationEvent;
+        const asked = Orientation && typeof Orientation.requestPermission === "function" ?
+            Orientation.requestPermission() : Promise.resolve("granted");
+        asked.catch(function () {
+            return "denied";
+        }).then(function (state) {
+            if (state === "granted") {
+                listenForTilt();
+            }
+            setTimeout(function () {
+                if (!working && button) {
+                    button.textContent = "Tilt is blocked. Allow \"Motion sensors\" " +
+                        "for this site in browser settings, then reload.";
                 }
-            }).catch(console.error);
-        }, {once: true});
-    } else {
-        listenForTilt();
+            }, 1000);
+        });
     }
+
+    function addTiltButton() {
+        if (working || !navigator.maxTouchPoints) {
+            return;
+        }
+        button = document.createElement("button");
+        button.id = "tilt";
+        button.textContent = "Enable tilt";
+        button.addEventListener("click", askForTilt);
+        document.body.appendChild(button);
+    }
+
+    listenForTilt();
+    // Give a browser that needs no permission a moment to send data first.
+    setTimeout(addTiltButton, 800);
 
     document.addEventListener("keydown", keyEvents.down);
     document.addEventListener("keyup", keyEvents.up);
